@@ -40,8 +40,17 @@ class SentimentEngine {
             await this.init();
         }
 
-        // Get all probabilities
-        const output = await this.classifier(text, { topk: 5 });
+        // Create a timeout promise
+        const timeout = new Promise<never>((_, reject) => {
+            setTimeout(() => reject(new Error('Inference timed out')), 10000);
+        });
+
+        // Race between classifier and timeout
+        const output = await Promise.race([
+            this.classifier(text, { topk: 5 }),
+            timeout
+        ]);
+
         // Output format: [{ label: '5 stars', score: 0.85 }, { label: '4 stars', score: 0.1 }, ...]
 
         let totalScore = 0;
@@ -60,8 +69,16 @@ class SentimentEngine {
         const weightedAverage = totalWeight > 0 ? totalScore / totalWeight : 0;
         const topPrediction = output[0];
 
+        // Derive label from weighted average for consistency
+        let derivedLabel = 'Neutral';
+        if (weightedAverage < 1.8) derivedLabel = 'Very Negative';
+        else if (weightedAverage < 2.6) derivedLabel = 'Negative';
+        else if (weightedAverage < 3.4) derivedLabel = 'Neutral';
+        else if (weightedAverage < 4.2) derivedLabel = 'Positive';
+        else derivedLabel = 'Very Positive';
+
         return {
-            label: topPrediction.label,
+            label: derivedLabel, // Use derived label instead of raw top class
             score: weightedAverage,
             confidence: topPrediction.score,
             distribution: distribution

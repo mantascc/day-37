@@ -19,3 +19,20 @@ body {
     color: #000000;
     font-family: var(--font-inter);
 }
+
+@keyframes gradient-slide {
+    0% {
+        background-position: 100% 0;
+    }
+
+    100% {
+        background-position: -100% 0;
+    }
+}
+
+.listening-gradient {
+    background: linear-gradient(90deg, #ffffff, #f7fee7, #ffffff);
+    /* white -> lime-50 -> white */
+    background-size: 200% 100%;
+    animation: gradient-slide 3s linear infinite;
+}
